@@ -97,4 +97,10 @@ async function syncDailyMetrics(userId, days = 14) {
   return { days: dates.length, errors };
 }
 
+// Local YYYY-MM-DD (toISOString would use UTC and can shift the day)
+function toDateString(d) {
+  const pad = (n) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
 module.exports = { syncDailyMetrics };
