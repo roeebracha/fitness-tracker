@@ -1,5 +1,5 @@
 const Workout = require("../models/Workout");
-const {callGarminTool} = require("./garminMcp");
+const { callGarminTool } = require("./garminMcp");
 
 function toWorkout(activity, userId) {
   return {
@@ -17,41 +17,40 @@ function toWorkout(activity, userId) {
   };
 }
 
-async function syncGarminWorkouts(userId, maxActivities = 100){
-    const activities = [];
-    let start = 0;
+async function syncGarminWorkouts(userId, maxActivities = 100) {
+  const activities = [];
+  let start = 0;
 
-    while (activities.length < maxActivities){
-        const page = await callGarminTool("get_activities", {start, limit: 50});
-        if(!page.activities) break;
+  while (activities.length < maxActivities) {
+    const page = await callGarminTool("get_activities", { start, limit: 50 });
+    if (!page.activities) break;
 
-        activities.push(...page.activities);
-        if(!page.has_more) break;
-        start = page.next_start;
-    }
+    activities.push(...page.activities);
+    if (!page.has_more) break;
+    start = page.next_start;
+  }
 
-    if(activities.length === 0) return { fetched: 0, created: 0, updated:0};
+  if (activities.length === 0) return { fetched: 0, created: 0, updated: 0 };
 
+  const result = await Workout.bulkWrite(
+    activities.slice(0, maxActivities).map((activity) => {
+      const workout = toWorkout(activity, userId);
 
-    const result = await Workout.bulkWrite(
-        activities.slice(0,maxActivities).map((activity) => {
-           const workout =  toWorkout(activity, userId);
+      return {
+        updateOne: {
+          filter: { user: userId, garminActivityId: workout.garminActivityId },
+          update: { $set: workout },
+          upsert: true,
+        },
+      };
+    }),
+  );
 
-           return{
-            updateOne:{
-                filter:{user:userId, garminActivityId: workout.garminActivityId},
-                update: {$set: workout},
-                upsert: true,
-            },
-           }
-        }), 
-    );
-
-    return{
-        fetched: activities.length,
-        created: result.upsertedCount,
-        updated: result.modifiedCount,
-    }
+  return {
+    fetched: activities.length,
+    created: result.upsertedCount,
+    updated: result.modifiedCount,
+  };
 }
 
-module.exports = { syncGarminWorkouts,toWorkout};
+module.exports = { syncGarminWorkouts, toWorkout };

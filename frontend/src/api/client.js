@@ -12,10 +12,10 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
-api.interceptors.response.use( 
+api.interceptors.response.use(
   (res) => res,
   (error) => {
-    if(error.response.status === 401) tokenStorage.clear();
+    if (error.response.status === 401) tokenStorage.clear();
     return Promise.reject(error);
-  }
+  },
 );

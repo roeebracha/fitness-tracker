@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Area, AreaChart, CartesianGrid, XAxis } from "recharts";
 import { Plus, TrendingUp, TrendingDown } from "lucide-react";
-import RecoveryCards from "@/components/dashboard/recoveryCards";
+import RecoveryCards from "@/components/dashboard/RecoveryCards";
 import { useAuth } from "../auth/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -37,7 +37,7 @@ import {
   recentWorkouts,
   weeklyGoals,
 } from "@/data/data";
-import SyncGarminButton from "@/components/syncGarminButton";
+import SyncGarminButton from "@/components/SyncGarminButton";
 
 export default function Dashboard() {
   const { user } = useAuth();
