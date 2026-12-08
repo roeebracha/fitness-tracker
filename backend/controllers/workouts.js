@@ -1,6 +1,7 @@
 const Workout = require("../models/Workout");
 const DailyMetrics = require("../models/DailyMetrics");
 const { syncGarminWorkouts } = require("../services/garminSync");
+const { syncDailyMetrics } = require("../services/garminDailySync");
 
 exports.getWorkouts = async (req, res) => {
   const workouts = await Workout.find({ user: req.user._id })
@@ -21,8 +22,9 @@ exports.getDailyMetrics = async (req, res) => {
 
 exports.syncGarmin = async (req, res) => {
   try {
-    const result = await syncGarminWorkouts(req.user._id);
-    res.json(result);
+    const workouts = await syncGarminWorkouts(req.user._id);
+    const daily = await syncDailyMetrics(req.user._id);
+    res.json({ ...workouts, daily });
   } catch (error) {
     console.error("Garmin sync failed: ", error.message);
     res.status(502).json({ error: "garmin sync failed" });
