@@ -1,11 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import {
-  Area,
-  AreaChart,
-  CartesianGrid,
-  XAxis,
-} from "recharts";
+import { Area, AreaChart, CartesianGrid, XAxis } from "recharts";
 import { Plus, TrendingUp, TrendingDown } from "lucide-react";
 
 import { useAuth } from "../auth/AuthContext";
@@ -42,6 +37,7 @@ import {
   recentWorkouts,
   weeklyGoals,
 } from "@/data/data";
+import SyncGarminButton from "@/components/SyncGarminButton";
 
 export default function Dashboard() {
   const { user } = useAuth();
@@ -63,8 +59,11 @@ export default function Dashboard() {
           <p className="text-sm text-muted-foreground" lang="he">
             {today}
           </p>
-          <h1 className="text-2xl font-semibold tracking-tight">Hey, {firstname}</h1>
+          <h1 className="text-2xl font-semibold tracking-tight">
+            Hey, {firstname}
+          </h1>
         </div>
+        <SyncGarminButton />
         <Button nativeButton={false} render={<Link to="/workouts" />}>
           <Plus />
           New Workout
@@ -104,7 +103,9 @@ export default function Dashboard() {
       <Card>
         <CardHeader>
           <CardTitle>Training volume</CardTitle>
-          <CardDescription>Weekly running distance · last 12 weeks</CardDescription>
+          <CardDescription>
+            Weekly running distance · last 12 weeks
+          </CardDescription>
           <CardAction>
             <Tabs value={range} onValueChange={setRange}>
               <TabsList>
@@ -119,8 +120,16 @@ export default function Dashboard() {
             <AreaChart data={data} margin={{ left: 0, right: 0 }}>
               <defs>
                 <linearGradient id="distanceFill" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="var(--primary)" stopOpacity={0.22} />
-                  <stop offset="95%" stopColor="var(--primary)" stopOpacity={0} />
+                  <stop
+                    offset="5%"
+                    stopColor="var(--primary)"
+                    stopOpacity={0.22}
+                  />
+                  <stop
+                    offset="95%"
+                    stopColor="var(--primary)"
+                    stopOpacity={0}
+                  />
                 </linearGradient>
               </defs>
               <CartesianGrid vertical={false} />
@@ -131,9 +140,7 @@ export default function Dashboard() {
                 tickMargin={8}
                 fontSize={12}
               />
-              <ChartTooltip
-                content={<ChartTooltipContent indicator="dot" />}
-              />
+              <ChartTooltip content={<ChartTooltipContent indicator="dot" />} />
               <Area
                 dataKey="distance"
                 type="monotone"
@@ -152,7 +159,12 @@ export default function Dashboard() {
             <CardTitle>Recent workouts</CardTitle>
             <CardDescription>Your last five sessions</CardDescription>
             <CardAction>
-              <Button variant="ghost" size="sm" nativeButton={false} render={<Link to="/history" />}>
+              <Button
+                variant="ghost"
+                size="sm"
+                nativeButton={false}
+                render={<Link to="/history" />}
+              >
                 View all
               </Button>
             </CardAction>
@@ -177,12 +189,19 @@ export default function Dashboard() {
                       </TableCell>
                       <TableCell className="font-medium">{w.name}</TableCell>
                       <TableCell>
-                        <Badge variant="outline" className="text-muted-foreground">
+                        <Badge
+                          variant="outline"
+                          className="text-muted-foreground"
+                        >
                           {w.type}
                         </Badge>
                       </TableCell>
-                      <TableCell className="text-right tabular-nums">{w.dur}</TableCell>
-                      <TableCell className="text-right tabular-nums">{w.dist}</TableCell>
+                      <TableCell className="text-right tabular-nums">
+                        {w.dur}
+                      </TableCell>
+                      <TableCell className="text-right tabular-nums">
+                        {w.dist}
+                      </TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
@@ -201,14 +220,22 @@ export default function Dashboard() {
               <div key={goal.label} className="grid gap-2">
                 <div className="flex justify-between text-sm">
                   <span className="font-medium">{goal.label}</span>
-                  <span className="text-muted-foreground tabular-nums">{goal.value}</span>
+                  <span className="text-muted-foreground tabular-nums">
+                    {goal.value}
+                  </span>
                 </div>
                 <Progress value={goal.pct} aria-label={goal.label} />
               </div>
             ))}
           </CardContent>
           <CardFooter>
-            <Button variant="outline" size="sm" className="w-full" nativeButton={false} render={<Link to="/insights" />}>
+            <Button
+              variant="outline"
+              size="sm"
+              className="w-full"
+              nativeButton={false}
+              render={<Link to="/insights" />}
+            >
               See insights
             </Button>
           </CardFooter>
