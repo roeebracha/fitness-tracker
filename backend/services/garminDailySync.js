@@ -40,7 +40,7 @@ const sources = [
   },
   {
     tool: "get_hrv_trend",
-    list: (data) => data.hrv,
+    list: (data) => data.trend,
     map: (h) => ({
       hrv: {
         lastNightAvg: h.last_night_avg_hrv_ms,

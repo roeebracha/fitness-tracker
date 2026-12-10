@@ -1,0 +1,6 @@
+.DS_Store
+node_modules
+.env
+
+# Garmin MCP dev server runtime state
+.garmin-mcp/
