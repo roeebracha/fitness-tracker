@@ -1,6 +1,9 @@
 const { tool } = require("@openai/agents");
 const { z } = require("zod");
 const { weeklySummary, recentWorkouts, trainingVolume } = require("../data/fitnessData");
+const DailyMetrics = require("../models/DailyMetrics")
+
+
 
 const getWeeklySummary = tool({
   name: "get_weekly_summary",
@@ -31,4 +34,36 @@ const getTrainingVolume = tool({
   execute: async () => trainingVolume,
 });
 
-module.exports = { getWeeklySummary, getRecentWorkouts, getTrainingVolume };
+const getRecoveryData = tool({
+  name: "get_recovery_data",
+  description:
+    "get the users recovery data from their watch: sleep, HRV, resting heart rate and steps",
+  parameters: z.object({
+    days: z.
+    number()
+    .int()
+    .min(1)
+    .max(14)
+    .describe("How many recent days to return")
+  }),
+  execute: async ({days}, runContext) => {
+    const userId = runContext.context.user?._id;
+
+    if (!userId) {
+      throw new Error("unauthorized: User not authenticated");
+    }
+
+    return DailyMetrics.find({
+      user: userId,
+      date: { $gte: new Date(Date.now() - days * 24 * 60 * 60 * 1000) },
+    })
+      .select("date sleep hrv heart activity -_id")
+      .sort({ date: -1 })
+      .limit(days)
+      .lean();
+  },
+});
+
+
+
+module.exports = { getWeeklySummary, getRecentWorkouts, getTrainingVolume, getRecoveryData };

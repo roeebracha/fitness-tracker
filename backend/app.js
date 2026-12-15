@@ -5,6 +5,7 @@ const { connectDB } = require("./config/db");
 require("dotenv").config();
 const authRoutes = require("./routes/authRoutes");
 const workoutRoutes = require("./routes/workoutRoute");
+const coachRoutes = require("./routes/coachRoutes")
 
 const app = express();
 connectDB();
@@ -20,6 +21,7 @@ app.get("/welcome", (req, res) => {
   res.send({ message: "Welcome To Node Js" });
 });
 
+app.use("/api/coach", coachRoutes);
 app.use("/api/auth", authRoutes);
 app.use("/api/workouts", workoutRoutes);
 
