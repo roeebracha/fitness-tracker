@@ -6,6 +6,7 @@ const {
   trainingVolume,
 } = require("../data/fitnessData");
 const DailyMetrics = require("../models/DailyMetrics");
+const Memory = require("../models/Memory")
 
 const getWeeklySummary = tool({
   name: "get_weekly_summary",
@@ -66,11 +67,69 @@ const getRecoveryData = tool({
   },
 });
 
+const rememberFact = tool({
+  name: "remember_fact",
+  description:
+    "Save a single durable fact about the user to long-term memory, so it is available in future " +
+    "conversations. Call this ONLY for information that stays true beyond today and that would change " +
+    "how you coach them: goals and target races, injuries and physical limitations, training " +
+    "preferences and constraints (schedule, equipment, disliked exercises), and stable personal " +
+    "context. " +
+    "Do NOT save: day-to-day numbers already available from the other tools (workouts, sleep, HRV, " +
+    "volume), passing moods, one-off questions, anything the user said hypothetically, or anything " +
+    "you inferred rather than were told. " +
+    "Write the fact in third person, self-contained and specific, with no relative dates " +
+    "(use 'a marathon in May 2027', not 'a marathon in 5 months'). One fact per call - call the tool " +
+    "several times if the user shared several things. Do not announce that you are saving it.",
+  parameters: z.object({
+    fact: z
+      .string()
+      .max(300)
+      .describe(
+        "The fact to remember, phrased as a short self-contained sentence in third person, " +
+          "e.g. 'Is training for the Tel Aviv half marathon in February 2027.'"
+      ),
+    category: z
+      .enum(["goal", "injury", "preference", "other"])
+      .describe(
+        "goal = targets and races; injury = injuries, pain or physical limitations; " +
+          "preference = how they like or need to train; other = anything else durable."
+      ),
+  }),
+  execute: async ({ fact, category }, runContext) => {
+    const userId = runContext.context.user?._id;
+
+    if (!userId) {
+      throw new Error("unauthorized: User not authenticated");
+    }
+
+    const trimmed = fact.trim();
+
+    const existing = await Memory.findOne({
+      user: userId,
+      fact: new RegExp(`^${trimmed.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`, "i"),
+    }).lean();
+
+    if (existing) {
+      return { saved: false, reason: "already remembered", fact: existing.fact };
+    }
+
+    const memory = await Memory.create({
+      user: userId,
+      fact: trimmed,
+      category,
+    });
+
+    return { saved: true, id: memory._id, fact: memory.fact, category: memory.category };
+  },
+});
+
 const coachTools = [
   getWeeklySummary,
   getRecentWorkouts,
   getTrainingVolume,
   getRecoveryData,
+  rememberFact,
 ];
 
 module.exports = { coachTools };

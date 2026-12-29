@@ -1,5 +1,6 @@
 const {run, user, assistant} = require("@openai/agents");
 const { coachAgent } = require("../agents/coachAgent");
+const Feedback = require("../models/Feedback");
 
 exports.chat = async (req, res) =>{
     const {messages} =  req.body;
@@ -35,4 +36,28 @@ exports.chat = async (req, res) =>{
         .json({error: "The coach is unavailabale right now"});
     }
     res.end();
+}
+
+exports.feedback = async (req, res) => {
+    const {rating, answer, question} = req.body;
+
+    if(!["up","down"].includes(rating)){
+        return res.status(400).json({error:"rating must be up or down"});
+    }
+    if(typeof answer !== "string" || !answer.trim()){
+        return res.status(400).json({error:"answer is required"});
+    }
+
+    try{
+        // One rating per answer: re-clicking the other thumb replaces it.
+        const saved = await Feedback.findOneAndUpdate(
+            {user: req.user._id, answer: answer.trim()},
+            {rating, question: (question || "").trim()},
+            {new: true, upsert: true, setDefaultsOnInsert: true},
+        );
+        res.status(201).json({id: saved._id, rating: saved.rating});
+    } catch(error){
+        console.error("Coach feedback error: ", error.message);
+        res.status(500).json({error:"Could not save your feedback"});
+    }
 }

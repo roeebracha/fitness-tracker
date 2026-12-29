@@ -97,7 +97,7 @@ const current = navItems.find((item)=>
 );
 
   return(
-  <header className="sticky top-0 flex h-16 items-center gap-2 border-b bg-background/80 px-4">
+  <header className="sticky top-0 z-20 flex h-16 shrink-0 items-center gap-2 border-b bg-background/80 px-4 backdrop-blur-md">
     <SidebarTrigger/>
     <Separator orientation="vertical"/>
     <div aria-hidden ="true" className="h-6 w-px shrink-0 bg-amber-700"> </div>

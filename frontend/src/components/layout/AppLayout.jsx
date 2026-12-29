@@ -11,9 +11,9 @@ export default function AppLayout() {
       <Sidebar />
       <SidebarInset>
         <Topbar />
-        <main>
+        <div className="flex min-h-0 flex-1 flex-col">
           <Outlet />
-        </main>
+        </div>
         </SidebarInset>
         </SidebarProvider>
            </TooltipProvider>

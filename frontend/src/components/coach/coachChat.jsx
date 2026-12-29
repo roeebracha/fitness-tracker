@@ -1,7 +1,8 @@
-import { streamCoachReply } from "@/api/coach";
+import { sendCoachFeedback, streamCoachReply } from "@/api/coach";
 import { useEffect, useState, useRef } from "react";
 import {
   ArrowUp,
+  Check,
   Copy,
   Mic,
   Plus,
@@ -14,7 +15,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Textarea } from "@/components/ui/textarea";
+import Markdown from "./Markdown";
 
 const suggestions = [
   "Plan my week",
@@ -27,18 +28,20 @@ export default function CoachChat() {
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
+  const [copiedIndex, setCopiedIndex] = useState(null);
+  // Thumbs rating per assistant message, keyed by its index in `messages`.
+  const [ratings, setRatings] = useState({});
   const bottomRef = useRef(null);
+  const inputRef = useRef(null);
 
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: "smooth" });
+    bottomRef.current?.scrollIntoView({ block: "end", behavior: "smooth" });
   }, [messages]);
 
-  async function send(text) {
-    if (!text.trim() || loading) return;
-
-    const history = [...messages, { role: "user", content: text }];
+  // Streams a fresh assistant reply for `history`, which must end with the
+  // user turn being answered. Used by both send and regenerate.
+  async function runTurn(history) {
     setMessages([...history, { role: "assistant", content: "" }]);
-    setInput("");
     setLoading(true);
 
     try {
@@ -58,22 +61,87 @@ export default function CoachChat() {
       ]);
     } finally {
       setLoading(false);
+      inputRef.current?.focus();
+    }
+  }
+
+  function send(text) {
+    if (!text.trim() || loading) return;
+    setInput("");
+    runTurn([...messages, { role: "user", content: text.trim() }]);
+  }
+
+  // Replays the turn that produced message `index`, discarding that reply and
+  // anything after it, along with the ratings that no longer apply.
+  function regenerate(index) {
+    if (loading) return;
+    setRatings((prev) =>
+      Object.fromEntries(
+        Object.entries(prev).filter(([key]) => Number(key) < index),
+      ),
+    );
+    runTurn(messages.slice(0, index));
+  }
+
+  async function rate(index, rating) {
+    // Clicking the active thumb clears it; the server keeps the last value.
+    const next = ratings[index] === rating ? null : rating;
+    setRatings((prev) => ({ ...prev, [index]: next }));
+    if (!next) return;
+
+    const previousUser = messages
+      .slice(0, index)
+      .findLast((m) => m.role === "user");
+
+    try {
+      await sendCoachFeedback({
+        rating: next,
+        answer: messages[index].content,
+        question: previousUser?.content || "",
+      });
+    } catch {
+      // Keep the thumb lit — a dropped rating is not worth interrupting over.
+    }
+  }
+
+  function handleKeyDown(e) {
+    // Enter sends, Shift+Enter inserts a newline. Skip while an IME
+    // (Hebrew/other composed input) still has an active composition.
+    if (e.key !== "Enter" || e.shiftKey) return;
+    if (e.nativeEvent.isComposing || e.nativeEvent.keyCode === 229) return;
+    e.preventDefault();
+    send(input);
+  }
+
+  async function copyMessage(text, index) {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedIndex(index);
+      setTimeout(() => setCopiedIndex(null), 1500);
+    } catch {
+      /* clipboard unavailable — nothing useful to show */
     }
   }
 
   const composer = (
     <div className="mx-auto w-full max-w-3xl">
-      <div className="grid gap-1 rounded-[28px] border border-input bg-background p-3 pl-4.5 shadow-sm focus-within:border-ring">
+      <div className="grid gap-1 rounded-[28px] border border-input bg-background p-3 pl-4.5 shadow-sm transition-colors focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/25">
         <label htmlFor="coach-composer" className="sr-only">
           Ask about your training
         </label>
-        <Textarea
+        <textarea
           id="coach-composer"
+          ref={inputRef}
+          dir="auto"
           value={input}
           onChange={(e) => setInput(e.target.value)}
+          onKeyDown={handleKeyDown}
           placeholder="Ask about your training…"
           rows={1}
-          className="field-sizing-content max-h-48 min-h-0 resize-none border-0 bg-transparent p-0 text-base shadow-none focus-visible:border-0 focus-visible:ring-0 dark:bg-transparent"
+          autoComplete="off"
+          spellCheck="false"
+          className="field-sizing-content max-h-48 min-h-7 w-full resize-none border-0 bg-transparent p-0 text-base leading-7 text-foreground caret-foreground outline-none placeholder:text-muted-foreground focus:outline-none focus-visible:outline-none"
+          style={{ caretColor: "var(--foreground)" }}
         />
         <div className="flex items-center gap-2">
           <Button
@@ -104,7 +172,8 @@ export default function CoachChat() {
             className="size-8 rounded-full"
             aria-label="Send message"
             disabled={!input.trim() || loading}
-            onClick={() => send(input)}          >
+            onClick={() => send(input)}
+          >
             <ArrowUp className="size-4" />
           </Button>
         </div>
@@ -117,7 +186,7 @@ export default function CoachChat() {
 
   if (messages.length === 0) {
     return (
-      <div className="flex flex-1 flex-col justify-center min-w-0 px-6 pb-3">
+      <div className="flex min-w-0 flex-1 flex-col justify-center px-6 pb-3">
         <h1 className="mb-6 text-center text-[28px] font-semibold">
           What are we training today?
         </h1>
@@ -127,6 +196,7 @@ export default function CoachChat() {
             <button
               key={s}
               type="button"
+              onClick={() => send(s)}
               className="inline-flex h-9 items-center gap-2 rounded-full border px-3.5 text-sm hover:bg-accent"
             >
               <Sparkles className="size-4 text-muted-foreground" />
@@ -139,14 +209,18 @@ export default function CoachChat() {
   }
 
   return (
-    <div className="flex min-w-0 flex-1 flex-col">
-      <ScrollArea className="flex-1">
-        <div className="mx-auto flex max-w-3xl flex-col gap-8 px-6 py-8">
-          {messages.map((m, i) =>
-            m.role === "user" ? (
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+      <ScrollArea className="min-h-0 flex-1">
+        <div className="mx-auto flex max-w-3xl flex-col gap-8 px-6 pt-6 pb-8">
+          {messages.map((m, i) => {
+            const isStreaming =
+              loading && i === messages.length - 1 && m.role === "assistant";
+
+            return m.role === "user" ? (
               <div
                 key={i}
-                className="self-end max-w-[75%] rounded-3xl bg-muted px-5 py-2.5 whitespace-pre-wrap"
+                dir="auto"
+                className="self-end max-w-[75%] rounded-3xl bg-muted px-5 py-2.5 text-start whitespace-pre-wrap"
               >
                 {m.content}
               </div>
@@ -156,59 +230,89 @@ export default function CoachChat() {
                   <Sparkles className="size-3.5" />
                 </div>
                 <div className="min-w-0 flex-1">
-                  <div className="leading-7 whitespace-pre-wrap">
-                    {m.content}
-                  </div>
-                  <div className="mt-2 flex items-center gap-1 text-muted-foreground">
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="size-8"
-                      aria-label="Copy message"
-                    >
-                      <Copy className="size-4" />
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="size-8"
-                      aria-label="Good response"
-                    >
-                      <ThumbsUp className="size-4" />
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="size-8"
-                      aria-label="Bad response"
-                    >
-                      <ThumbsDown className="size-4" />
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="size-8"
-                      aria-label="Regenerate response"
-                    >
-                      <RefreshCw className="size-4" />
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="text-muted-foreground"
-                    >
-                      Add to workouts
-                    </Button>
-                  </div>
+                  {m.content ? (
+                    <Markdown content={m.content} />
+                  ) : (
+                    <div className="flex h-7 items-center gap-1.5">
+                      <span className="size-1.5 animate-bounce rounded-full bg-muted-foreground [animation-delay:-0.3s]" />
+                      <span className="size-1.5 animate-bounce rounded-full bg-muted-foreground [animation-delay:-0.15s]" />
+                      <span className="size-1.5 animate-bounce rounded-full bg-muted-foreground" />
+                    </div>
+                  )}
+
+                  {!isStreaming && m.content && (
+                    <div className="mt-2 flex items-center gap-1 text-muted-foreground">
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="size-8"
+                        aria-label="Copy message"
+                        onClick={() => copyMessage(m.content, i)}
+                      >
+                        {copiedIndex === i ? (
+                          <Check className="size-4" />
+                        ) : (
+                          <Copy className="size-4" />
+                        )}
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className={
+                          ratings[i] === "up" ? "size-8 text-foreground" : "size-8"
+                        }
+                        aria-label="Good response"
+                        aria-pressed={ratings[i] === "up"}
+                        onClick={() => rate(i, "up")}
+                      >
+                        <ThumbsUp
+                          className="size-4"
+                          fill={ratings[i] === "up" ? "currentColor" : "none"}
+                        />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className={
+                          ratings[i] === "down" ? "size-8 text-foreground" : "size-8"
+                        }
+                        aria-label="Bad response"
+                        aria-pressed={ratings[i] === "down"}
+                        onClick={() => rate(i, "down")}
+                      >
+                        <ThumbsDown
+                          className="size-4"
+                          fill={ratings[i] === "down" ? "currentColor" : "none"}
+                        />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="size-8"
+                        aria-label="Regenerate response"
+                        disabled={loading}
+                        onClick={() => regenerate(i)}
+                      >
+                        <RefreshCw className="size-4" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="text-muted-foreground"
+                      >
+                        Add to workouts
+                      </Button>
+                    </div>
+                  )}
                 </div>
               </div>
-            ),
-          )}
+            );
+          })}
           <div ref={bottomRef} />
         </div>
       </ScrollArea>
 
-      <div className="px-6 pb-3">{composer}</div>
+      <div className="shrink-0 bg-background px-6 pt-2 pb-3">{composer}</div>
     </div>
   );
 }
