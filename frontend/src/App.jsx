@@ -10,6 +10,7 @@ import Insights from "./pages/Insights";
 import Overview from "./pages/Overview";
 import Stats from "./pages/Stats";
 import Workouts from "./pages/Workouts";
+import Coach from "./pages/Coach";
 
 export default function App() {
   return (
@@ -29,6 +30,7 @@ export default function App() {
           <Route path="/stats" element={<Stats />}/>
           <Route path="/workouts" element={<Workouts />}/>
           <Route path="/insights" element={<Insights />}/>
+          <Route path="/coach" element={<Coach />}/>
 
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>

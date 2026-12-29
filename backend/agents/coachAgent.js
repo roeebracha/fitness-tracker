@@ -43,8 +43,11 @@ Make the user feel like they have a real personal coach who understands their pe
 
 Be supportive like a coach, think like a sports scientist, and always let the data lead.
 `,
-  model: "gpt-40-mini",
+  model: "gpt-4o-mini",
   tools: coachTools,
 });
+
+
+
 
 module.exports = { coachAgent };

@@ -9,7 +9,7 @@ exports.chat = async (req, res) =>{
     }
 
     const input = messages.map((m) =>
-        m.role ==="user" ? user(m.context) : assistant(m.context),
+        m.role ==="user" ? user(m.content) : assistant(m.content),
     );
 
     try{
@@ -36,4 +36,3 @@ exports.chat = async (req, res) =>{
     }
     res.end();
 }
-};

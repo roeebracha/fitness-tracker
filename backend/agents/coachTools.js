@@ -1,9 +1,11 @@
 const { tool } = require("@openai/agents");
 const { z } = require("zod");
-const { weeklySummary, recentWorkouts, trainingVolume } = require("../data/fitnessData");
-const DailyMetrics = require("../models/DailyMetrics")
-
-
+const {
+  weeklySummary,
+  recentWorkouts,
+  trainingVolume,
+} = require("../data/fitnessData");
+const DailyMetrics = require("../models/DailyMetrics");
 
 const getWeeklySummary = tool({
   name: "get_weekly_summary",
@@ -39,14 +41,14 @@ const getRecoveryData = tool({
   description:
     "get the users recovery data from their watch: sleep, HRV, resting heart rate and steps",
   parameters: z.object({
-    days: z.
-    number()
-    .int()
-    .min(1)
-    .max(14)
-    .describe("How many recent days to return")
+    days: z
+      .number()
+      .int()
+      .min(1)
+      .max(14)
+      .describe("How many recent days to return"),
   }),
-  execute: async ({days}, runContext) => {
+  execute: async ({ days }, runContext) => {
     const userId = runContext.context.user?._id;
 
     if (!userId) {
@@ -64,6 +66,11 @@ const getRecoveryData = tool({
   },
 });
 
+const coachTools = [
+  getWeeklySummary,
+  getRecentWorkouts,
+  getTrainingVolume,
+  getRecoveryData,
+];
 
-
-module.exports = { getWeeklySummary, getRecentWorkouts, getTrainingVolume, getRecoveryData };
+module.exports = { coachTools };

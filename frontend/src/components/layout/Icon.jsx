@@ -1,4 +1,4 @@
-import { BarChart2, Dumbbell, History, Home, TrendingUp } from "lucide-react";
+import { BarChart2, Dumbbell, History, Home, Sparkles, TrendingUp } from "lucide-react";
 
 const ICONS = {
   home: Home,
@@ -6,6 +6,7 @@ const ICONS = {
   muscle: Dumbbell,
   history: History,
   stats: TrendingUp,
+  coach: Sparkles,
 };
 
 export default function Icon({ name, ...props }) {

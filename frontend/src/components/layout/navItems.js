@@ -4,4 +4,5 @@ export const navItems = [
   { to: "/workouts", lable: "Workouts", icon: "muscle" },
   { to: "/history", lable: "History", icon: "history" },
   { to: "/stats", lable: "Statistics", icon: "stats" },
+  { to: "/coach", lable: "AI Coach", icon: "coach" },
 ];
